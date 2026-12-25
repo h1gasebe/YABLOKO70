@@ -41,10 +41,10 @@ npx -y skills list -g   # проверка установки
 
 ## Сводка
 
-- **Прочитано полностью (SKILL.md): 24 из 25.**
-- **Установлено: 24 из списка пользователя** (+2 вне списка тем же
+- **Прочитано полностью (SKILL.md): 25 из 25** (Find Skills добавлен в Phase 02 — см. §13).
+- **Установлено: 25 из списка пользователя** (+2 вне списка тем же
   пакетом Emil: `interrupt-ui`, `ui-research` — в счёт не входят).
-- **Недоступно / не найдено: 1** — «Find Skills» как авторский оригинал.
+- **Недоступно / не найдено: 0.**
 - **Неприменимо к веб-проекту: 2** — Animate Expo, Write Swift
   (прочитаны и установлены, применять не будут; фреймворки ради них не ставятся).
 
@@ -53,6 +53,11 @@ npx -y skills list -g   # проверка установки
 - impeccable: `reference/craft-floor.md` — полностью.
 - hallmark: `references/craft.md`, `references/scroll-choreography.md` — полностью.
 - design-taste-frontend 2.5.1: `references/motion.md`, `references/scenes.md` — полностью.
+- Phase 02 дополнительно: prototype `PICKER.md`; hallmark `redesign.md`,
+  `direction.md`, `gates.md` (§1–6), `anatomy.md`; impeccable `new-work.md`,
+  `audit.md`; choreograph `RECIPES.md`; break-ui `CATALOG.md`;
+  taste `sections.md` §1–2. Остальные reference-файлы по-прежнему не читались
+  полностью и за прочитанные не выдаются.
 - Остальные reference-файлы существуют в установленных копиях
   (impeccable: 40+ playbook'ов; hallmark: anatomy/layout/direction/gates…;
   taste: sections/gate/system/copy…; emil: RECIPES/STANDARDS/AUDIT/API),
