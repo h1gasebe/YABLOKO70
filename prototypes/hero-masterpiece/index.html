@@ -6,7 +6,7 @@
 <title>Яблоко — Рекламное агентство полного цикла</title>
 <meta name="description" content="Рекламное агентство полного цикла ООО «ГК Яблоко». Наша цена — это цена производителя, собственника ресурса: экраны МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и ТВ.">
 <meta property="og:image" content="https://yabloko70.ru/assets/templates/apple/img/logo.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Onest:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -66,7 +66,8 @@
       <div class="visual-zone">
         <div class="gl-box" id="glBox" aria-hidden="true"></div>
         <div class="gl-fallback" hidden>
-          <p>Трёхмерная сцена недоступна в этом браузере. Рекламное агентство полного цикла «Яблоко»: 8 (3822) 60-77-88.</p>
+          <p>Не удалось загрузить трёхмерную сцену. Рекламное агентство полного цикла «Яблоко»: 8 (3822) 60-77-88.</p>
+          <p class="gl-fallback-detail" id="glFallbackDetail"></p>
         </div>
       </div>
     </div>
@@ -82,20 +83,50 @@
   </div>
 </footer>
 
-<script type="module" src="scene.js"></script>
+<script type="module" src="scene.js?v=4"></script>
 <script>
-  // Graceful degradation: if the 3D module cannot load (slow network / blocked CDN),
-  // show the static fallback notice inside the visual box. Content stays visible.
+  // Diagnostics (REDESIGN 3.0): capture the exact 3D init failure instead of a
+  // generic "unavailable" message. Collectors run before the module script.
+  window.__heroErrors = [];
+  window.addEventListener('error', function (e) {
+    if (e && e.message) window.__heroErrors.push(e.message);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    window.__heroErrors.push((r && r.message) || String(r));
+  });
+  function heroShowFallback(detail) {
+    var fb = document.querySelector('.gl-fallback');
+    var det = document.getElementById('glFallbackDetail');
+    if (fb) fb.hidden = false;
+    if (det && detail) det.textContent = detail;
+  }
   window.__heroTimer = setTimeout(function () {
     if (!window.__heroSceneReady) {
-      var fb = document.querySelector('.gl-fallback');
-      if (fb) fb.hidden = false;
+      var stage = window.__heroStage || 'module-load';
+      var errs = (window.__heroErrors || []).slice(0, 2).join(' | ');
+      heroShowFallback('stage: ' + stage + (errs ? ' · ' + errs : ' · no JS error captured'));
     }
   }, 9000);
+
   var btn = document.querySelector('.menu-btn'), nav = document.getElementById('mainNav');
+  function closeMenu() {
+    if (!nav) return;
+    nav.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
   if (btn && nav) btn.addEventListener('click', function () {
     var open = nav.classList.toggle('open');
     btn.setAttribute('aria-expanded', String(open));
+  });
+  if (nav) nav.addEventListener('click', function (e) {
+    if (e.target.closest('a')) closeMenu();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMenu();
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 860) closeMenu();
   });
 </script>
 </body>

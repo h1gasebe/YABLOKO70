@@ -5,7 +5,9 @@
    is fitted inside the container frustum — the model cannot leave its box or
    touch the text column at any width.
    Model: original procedural Granny Smith from js/apple-model.js (unmodified),
-   studio environment from the same module, soft contact shadow. */
+   studio environment from the same module, soft contact shadow.
+   Diagnostics: each init stage is recorded in window.__heroStage; any failure
+   reports the exact stage + error into the fallback inside the 3D box. */
 
 import * as THREE from 'three';
 import {
@@ -26,16 +28,29 @@ const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function showFallback() {
+const detailEl = document.getElementById('glFallbackDetail');
+function setStage(stage) { window.__heroStage = stage; }
+function reportError(stage, err) {
+  setStage(stage);
   window.__heroSceneReady = true; // stop the inline slow-network timer
+  const label = err ? `${err.name || 'Error'}: ${err.message || String(err)}` : 'no details';
+  if (detailEl) detailEl.textContent = `stage: ${stage} · ${label}`;
   if (fallbackEl) fallbackEl.hidden = false;
+  console.error(`hero-masterpiece [${stage}]`, err || '');
+}
+
+setStage('dom');
+if (!boxEl || !trackEl) {
+  reportError('dom', new Error('required container missing (#glBox / #heroTrack)'));
+  throw new Error('hero-masterpiece: required DOM containers missing');
 }
 
 let renderer;
 try {
+  setStage('webgl-renderer');
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch (err) {
-  showFallback();
+  reportError('webgl-renderer', err);
   throw err;
 }
 
@@ -46,13 +61,18 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 boxEl.appendChild(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showFallback();
+  reportError('webgl-context-lost', new Error('WebGL context was lost'));
 });
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 20);
 
-buildStudioEnvironment(renderer, scene); // PMREM softboxes: key / fill / rim / kicker / floor bounce
+setStage('env');
+try {
+  buildStudioEnvironment(renderer, scene); // PMREM softboxes: key / fill / rim / kicker / floor bounce
+} catch (err) {
+  console.warn('hero-masterpiece: studio environment failed, continuing with lights only', err);
+}
 
 const keyLight = new THREE.DirectionalLight(0xfff3df, 0.85);
 keyLight.position.set(0.35, 0.55, 0.45);
@@ -87,14 +107,24 @@ function applySize() {
   camera.updateProjectionMatrix();
   fitDist = computeFit();
 }
-const resizeObs = new ResizeObserver(applySize);
-resizeObs.observe(boxEl);
+
+setStage('sizing');
+// Primary: ResizeObserver on the container. Fallbacks: window/visualViewport
+// resize + a per-frame size poll in frame(). A missing ResizeObserver must
+// never kill the scene (v3 regression suspect: unguarded RO constructor).
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(applySize).observe(boxEl);
+}
+window.addEventListener('resize', applySize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', applySize);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(applySize);
 applySize();
 
 let ready = false;
 let appleWrap = null;
 (async () => {
   try {
+    setStage('model');
     const built = await buildAppleModel(guessInitialLevel(), renderer, { camera });
     framing = built.framing;
 
@@ -123,13 +153,14 @@ let appleWrap = null;
 
     fitDist = computeFit();
     curDist = fitDist; // snap first framing, then ease on resize/scroll
+    setStage('ready');
     ready = true;
     window.__heroSceneReady = true;
     if (window.__heroTimer) clearTimeout(window.__heroTimer);
     if (fallbackEl) fallbackEl.hidden = true;
+    if (detailEl) detailEl.textContent = '';
   } catch (err) {
-    console.error('hero-masterpiece: 3D scene unavailable', err);
-    showFallback();
+    reportError('model', err);
   }
 })();
 
@@ -153,6 +184,8 @@ function trackProgress() {
 
 function frame() {
   requestAnimationFrame(frame);
+  // Size poll: correctness net under ResizeObserver (late fonts, URL bar, embeds).
+  if (boxEl.clientWidth !== boxW || boxEl.clientHeight !== boxH) applySize();
   if (!ready) return;
 
   const t = clock.getElapsedTime();
