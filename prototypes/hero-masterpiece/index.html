@@ -6,10 +6,10 @@
 <title>Яблоко — Рекламное агентство полного цикла</title>
 <meta name="description" content="Рекламное агентство полного цикла ООО «ГК Яблоко». Наша цена — это цена производителя, собственника ресурса: экраны МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и ТВ.">
 <meta property="og:image" content="https://yabloko70.ru/assets/templates/apple/img/logo.svg">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Onest:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Onest:wght@500;600;700&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -44,22 +44,59 @@
 
     <div class="hero-stage wrap">
       <div class="hero-copy" id="hero-copy">
-        <p class="kicker rise" style="--d:.08s">Рекламное агентство полного цикла · ООО «ГК Яблоко»</p>
-        <h1>
-          <span class="h1-line"><span style="--d:.16s">Наша цена —</span></span>
-          <span class="h1-line"><span style="--d:.24s">это цена</span></span>
-          <span class="h1-line"><span style="--d:.32s">производителя<span class="h1-dot">.</span></span></span>
-        </h1>
-        <p class="lead rise" style="--d:.44s">Экраны в филиалах МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и телевидение. Без агентской наценки посредника.</p>
-        <div class="hero-cta rise" style="--d:.54s">
-          <a class="btn btn-solid" href="tel:+73822607788">Заказать рекламу</a>
-          <a class="btn-text" href="https://api.whatsapp.com/send?phone=79039555570" target="_blank" rel="noopener">Написать в WhatsApp</a>
+
+        <!-- Сцена 1 · Знакомство -->
+        <div class="scene-text" data-scene="1">
+          <p class="kicker rise" style="--d:.08s">Рекламное агентство полного цикла · ООО «ГК Яблоко»</p>
+          <h1>
+            <span class="h1-line"><span style="--d:.16s">Наша цена —</span></span>
+            <span class="h1-line"><span style="--d:.24s">это цена</span></span>
+            <span class="h1-line"><span style="--d:.32s">производителя<span class="h1-dot">.</span></span></span>
+          </h1>
+          <p class="lead rise" style="--d:.44s">Экраны в филиалах МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и телевидение. Без агентской наценки посредника.</p>
+          <div class="hero-cta rise" style="--d:.54s">
+            <a class="btn btn-solid" href="tel:+73822607788">Заказать рекламу</a>
+            <a class="btn-text" href="https://api.whatsapp.com/send?phone=79039555570" target="_blank" rel="noopener">Написать в WhatsApp</a>
+          </div>
         </div>
-        <dl class="facts rise" style="--d:.64s">
-          <div><dt><span class="num">22</span></dt><dd>экрана в филиалах МФЦ</dd></div>
-          <div><dt><span class="num">16</span></dt><dd>филиалов: Томск, Северск, область</dd></div>
-          <div><dt><span class="num">1–2 часа</span></dt><dd>на замену ролика в прокате</dd></div>
-        </dl>
+
+        <!-- Сцена 2 · Макро: сеть экранов -->
+        <div class="scene-text" data-scene="2">
+          <p class="kicker">Экраны МФЦ «Мои Документы»</p>
+          <h2 class="scene-h2">22 экрана.<br>16 филиалов.</h2>
+          <p class="lead">Томск, Северск и область — в зоне ожидания и у специалистов МФЦ. Ролик в прокате меняем за 1–2 часа.</p>
+          <dl class="facts">
+            <div><dt><span class="num">22</span></dt><dd>экрана в филиалах МФЦ</dd></div>
+            <div><dt><span class="num">16</span></dt><dd>филиалов: Томск, Северск, область</dd></div>
+            <div><dt><span class="num">1–2 часа</span></dt><dd>на замену ролика в прокате</dd></div>
+          </dl>
+        </div>
+
+        <!-- Сцена 3 · Пространство носителей -->
+        <div class="scene-text" data-scene="3">
+          <p class="kicker">Полный цикл</p>
+          <h2 class="scene-h2">Вся наружная среда города</h2>
+          <ul class="service-list">
+            <li>Наружная реклама</li>
+            <li>Транспорт</li>
+            <li>Пресса</li>
+            <li>Радио</li>
+            <li>Телевидение</li>
+          </ul>
+        </div>
+
+        <!-- Сцена 4 · Финал / контакты -->
+        <div class="scene-text" data-scene="4">
+          <p class="kicker">Контакты</p>
+          <h2 class="scene-h2">Заказать рекламу</h2>
+          <p class="phone-line"><a class="phone-big" href="tel:+73822607788">8 (3822) 60-77-88</a></p>
+          <div class="hero-cta">
+            <a class="btn btn-solid" href="tel:+73822607788">Позвонить</a>
+            <a class="btn-text" href="https://api.whatsapp.com/send?phone=79039555570" target="_blank" rel="noopener">Написать в WhatsApp</a>
+          </div>
+          <p class="lead">г. Северск, ул. Славского, 18, кв. 5</p>
+        </div>
+
       </div>
 
       <!-- Физический контейнер 3D-сцены: canvas живёт только здесь, в потоке сетки. -->
@@ -83,7 +120,7 @@
   </div>
 </footer>
 
-<script type="module" src="scene.js?v=4"></script>
+<script type="module" src="scene.js?v=5"></script>
 <script>
   // Diagnostics (REDESIGN 3.0): capture the exact 3D init failure instead of a
   // generic "unavailable" message. Collectors run before the module script.

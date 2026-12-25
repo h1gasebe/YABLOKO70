@@ -3,7 +3,9 @@
    Layout architecture (REDESIGN 3.0 fix): the WebGL canvas lives in its own
    physical container (.gl-box) inside the grid flow — never fixed/fullscreen,
    never absolutely positioned against the hero. The renderer is sized to the
-   container via ResizeObserver (scene.js). */
+   container via ResizeObserver (scene.js).
+   REDESIGN 4.0: lighter editorial typography, seamless studio glow behind the
+   model (no visible render-box edges), four scroll-driven text scenes. */
 
 :root {
   --paper: #f4f2ec;
@@ -61,8 +63,8 @@ body {
 /* Shared centred column: header and stage align on the same edges. */
 .wrap { width: min(100% - 96px, 1440px); margin-inline: auto; }
 
-/* ---------- hero track & sticky stage ---------- */
-.hero-track { height: 210vh; height: 210svh; position: relative; z-index: 1; }
+/* ---------- hero track & sticky stage (4 scenes of scroll travel) ---------- */
+.hero-track { height: 400vh; height: 400svh; position: relative; z-index: 1; }
 .hero-sticky {
   position: sticky;
   top: 0;
@@ -110,7 +112,7 @@ body {
 }
 .header-phone {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 15.5px;
   text-decoration: none;
   white-space: nowrap;
@@ -146,11 +148,33 @@ a:focus-visible, button:focus-visible {
   gap: var(--space-xl);
   align-items: stretch;
 }
-.hero-copy { max-width: 600px; min-width: 0; align-self: center; will-change: transform, opacity; }
+.hero-copy {
+  max-width: 600px;
+  min-width: 0;
+  align-self: center;
+  display: grid; /* all four scene blocks share one cell; JS crossfades them */
+}
+.scene-text {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+.scene-text:first-child { opacity: 1; visibility: visible; }
 
-/* The physical WebGL container. Its size drives the renderer (ResizeObserver). */
+/* The physical WebGL container. Its size drives the renderer (ResizeObserver).
+   A soft studio glow bleeds past the box edges so no rectangle is visible. */
 .visual-zone { position: relative; min-width: 0; min-height: 0; }
-.gl-box { width: 100%; height: 100%; overflow: hidden; }
+.visual-zone::before {
+  content: "";
+  position: absolute;
+  inset: -16% -20%;
+  background: radial-gradient(closest-side, var(--glow, rgba(255, 250, 233, 0.55)), transparent 72%);
+  pointer-events: none;
+}
+.gl-box { position: relative; z-index: 1; width: 100%; height: 100%; overflow: hidden; }
 .gl-box canvas { display: block; width: 100%; height: 100%; }
 .gl-fallback {
   position: absolute;
@@ -177,16 +201,27 @@ a:focus-visible, button:focus-visible {
 
 .kicker {
   margin: 0 0 var(--space-lg);
-  font-size: 15.5px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ink-2);
 }
 h1 {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.7rem, 5.1vw, 4.9rem);
-  line-height: 1.02;
-  letter-spacing: -0.022em;
+  font-weight: 600;
+  font-size: clamp(2.9rem, 5.2vw, 5.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin: 0 0 var(--space-xl);
+  text-wrap: balance;
+}
+.scene-h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   margin: 0 0 var(--space-xl);
   text-wrap: balance;
 }
@@ -205,7 +240,8 @@ h1 {
 .h1-dot { color: var(--accent); }
 
 .lead {
-  font-size: 1.18rem;
+  font-size: 1.12rem;
+  font-weight: 500;
   line-height: 1.58;
   color: var(--ink-2);
   margin: 0 0 var(--space-xl);
@@ -228,7 +264,7 @@ h1 {
   background: var(--ink);
   color: var(--accent-ink);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transition: transform 150ms var(--ease-out), background-color 180ms var(--ease-out);
   touch-action: manipulation;
@@ -239,7 +275,7 @@ h1 {
 }
 .btn-text {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 16px;
   text-decoration: none;
   padding-block: 6px;
@@ -251,6 +287,37 @@ h1 {
 }
 @media (hover: hover) and (pointer: fine) {
   .btn-text:hover { color: var(--accent); }
+}
+
+/* service list (scene 3): typographic rules, no cards */
+.service-list {
+  list-style: none;
+  margin: 0 0 var(--space-xl);
+  padding: 0;
+  max-width: 420px;
+}
+.service-list li {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.service-list li:last-child { border-bottom: 1px solid var(--line); }
+
+/* final scene phone */
+.phone-line { margin: 0 0 var(--space-xl); }
+.phone-big {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .phone-big:hover { color: var(--accent); }
 }
 
 /* entrance (Review Animations: ease-out, from translateY+opacity, never scale(0)) */
@@ -267,7 +334,7 @@ h1 {
   .h1-line > span { transform: none; }
 }
 
-/* facts row */
+/* facts row (scene 2) */
 .facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -280,8 +347,8 @@ h1 {
 .facts dt { margin: 0 0 4px; }
 .facts .num {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.65rem;
+  font-weight: 600;
+  font-size: 1.5rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -295,7 +362,7 @@ h1 {
   max-width: 17ch;
 }
 
-/* scroll cue */
+/* scroll cue (bounded loop per Remove Animations: runs 3 times, then rests) */
 .scroll-cue {
   position: absolute;
   left: 50%;
@@ -317,7 +384,7 @@ h1 {
   height: 40px;
   background: var(--ink-2);
   transform-origin: top;
-  animation: cueDrop 2.4s var(--ease-in-out) infinite;
+  animation: cueDrop 2.4s var(--ease-in-out) 3;
 }
 @keyframes cueDrop {
   0% { transform: scaleY(0); opacity: 0; }
@@ -345,7 +412,7 @@ h1 {
 
 /* 1280 */
 @media (max-width: 1320px) {
-  h1 { font-size: clamp(2.5rem, 4.6vw, 4.2rem); }
+  h1 { font-size: clamp(2.6rem, 4.8vw, 4.3rem); }
   .hero-copy { max-width: 550px; }
   .main-nav { gap: 26px; }
 }
@@ -363,8 +430,9 @@ h1 {
   .visual-zone { order: -1; }
   .gl-box { height: clamp(200px, 36svh, 420px); }
   .hero-copy { max-width: 620px; align-self: auto; }
-  h1 { font-size: clamp(2.4rem, 7.2vw, 3.6rem); }
-  .lead { font-size: 1.08rem; }
+  h1 { font-size: clamp(2.5rem, 7.4vw, 3.7rem); }
+  .scene-h2 { font-size: clamp(1.9rem, 5.4vw, 2.6rem); }
+  .lead { font-size: 1.06rem; }
   .hero-cta { margin-bottom: var(--space-xl); }
 }
 
@@ -408,14 +476,16 @@ h1 {
   .wrap { width: min(100% - 48px, 1440px); }
   .brand-mark { height: 30px; }
   .gl-box { height: clamp(180px, 32svh, 340px); }
-  .kicker { font-size: 14px; margin-bottom: var(--space-md); }
-  h1 { font-size: clamp(2.1rem, 11.5vw, 2.8rem); margin-bottom: var(--space-lg); }
+  .kicker { font-size: 11.5px; margin-bottom: var(--space-md); }
+  h1 { font-size: clamp(2.15rem, 11.8vw, 2.9rem); margin-bottom: var(--space-lg); }
+  .scene-h2 { font-size: clamp(1.8rem, 8vw, 2.3rem); margin-bottom: var(--space-lg); }
   .lead { font-size: 1.02rem; margin-bottom: var(--space-lg); }
   .hero-cta { gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-lg); }
   .btn { min-height: 50px; padding: 12px 24px; }
   .facts { gap: var(--space-md); padding-top: var(--space-md); }
   .facts .num { font-size: 1.3rem; }
   .facts dd { font-size: 12.5px; }
+  .service-list li { padding: 9px 0; font-size: 1rem; }
   .scroll-cue { bottom: 10px; }
 }
 
@@ -424,11 +494,13 @@ h1 {
   .wrap { width: calc(100% - 32px); }
   .hero-stage { gap: var(--space-md); padding-bottom: var(--space-lg); }
   .gl-box { height: clamp(160px, 30svh, 280px); }
-  h1 { font-size: 2rem; line-height: 1.04; }
-  .kicker { font-size: 13px; }
+  h1 { font-size: 2.05rem; line-height: 1.06; }
+  .scene-h2 { font-size: 1.7rem; }
+  .kicker { font-size: 11px; }
   .lead { font-size: 0.98rem; }
   .facts .num { font-size: 1.18rem; }
   .facts dd { font-size: 11.5px; max-width: 15ch; }
+  .phone-big { font-size: 1.45rem; }
   .scroll-cue-text { display: none; }
   .btn { width: 100%; }
   .hero-cta { flex-direction: column; align-items: stretch; }
@@ -442,5 +514,7 @@ h1 {
   .hero-cta { margin-bottom: var(--space-lg); }
   .kicker { margin-bottom: var(--space-md); }
   h1 { font-size: clamp(2rem, 4.2vw, 3rem); margin-bottom: var(--space-lg); }
+  .scene-h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); margin-bottom: var(--space-lg); }
   .lead { margin-bottom: var(--space-lg); }
+  .service-list li { padding: 8px 0; }
 }
