@@ -1,5 +1,9 @@
 /* Hallmark · v2.0.0 · hero-masterpiece (single first screen, prototype)
-   Tokens first; no literals past this block (Floor 1). */
+   Tokens first; no literals past this block (Floor 1).
+   Layout architecture (REDESIGN 3.0 fix): the WebGL canvas lives in its own
+   physical container (.gl-box) inside the grid flow — never fixed/fullscreen,
+   never absolutely positioned against the hero. The renderer is sized to the
+   container via ResizeObserver (scene.js). */
 
 :root {
   --paper: #f4f2ec;
@@ -42,21 +46,6 @@ body {
 
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
-/* WebGL canvas: seamless with the page ground (same token colour). */
-#gl { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-#gl canvas { display: block; width: 100%; height: 100%; }
-
-.gl-fallback {
-  position: fixed;
-  inset: auto 16px 16px 16px;
-  z-index: 60;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: var(--space-md) var(--space-lg);
-  font-size: 15px;
-}
-
 .skip-link {
   position: absolute; left: 16px; top: -60px; z-index: 200;
   background: var(--ink); color: var(--paper);
@@ -68,6 +57,7 @@ body {
 
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
+/* Shared centred column: header and stage align on the same edges. */
 .wrap { width: min(100% - 96px, 1440px); margin-inline: auto; }
 
 /* ---------- hero track & sticky stage ---------- */
@@ -82,7 +72,7 @@ body {
   overflow: hidden;
 }
 
-/* ---------- header (absolute-in-flow: part of the hero, never overlays) ---------- */
+/* ---------- header (in-flow flex child of the sticky stage: never overlays) ---------- */
 .site-header {
   flex: none;
   min-height: var(--header-h);
@@ -95,7 +85,7 @@ body {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.header-in { display: flex; align-items: center; gap: var(--space-xl); width: 100%; padding-block: 10px; }
+.header-in { display: flex; align-items: center; gap: var(--space-xl); padding-block: 10px; }
 .brand { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 44px; }
 .brand-mark { height: 34px; width: auto; max-width: 180px; display: block; }
 .main-nav { display: flex; gap: 34px; margin-inline: auto; position: relative; }
@@ -143,18 +133,36 @@ a:focus-visible, button:focus-visible {
   outline-offset: 3px;
 }
 
-/* ---------- stage ---------- */
+/* ---------- stage: desktop two columns (text | 3D box) ---------- */
 .hero-stage {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-xl);
-  align-items: center;
-  width: 100%;
+  align-items: stretch;
 }
-.hero-copy { max-width: 600px; min-width: 0; will-change: transform, opacity; }
-.visual-zone { min-height: 200px; }
+.hero-copy { max-width: 600px; min-width: 0; align-self: center; will-change: transform, opacity; }
+
+/* The physical WebGL container. Its size drives the renderer (ResizeObserver). */
+.visual-zone { position: relative; min-width: 0; min-height: 0; }
+.gl-box { width: 100%; height: 100%; overflow: hidden; }
+.gl-box canvas { display: block; width: 100%; height: 100%; }
+.gl-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: var(--space-lg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.gl-fallback[hidden] { display: none; }
+.gl-fallback p { margin: 0; max-width: 36ch; }
 
 .kicker {
   margin: 0 0 var(--space-lg);
@@ -174,8 +182,7 @@ h1 {
 .h1-line {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.09em;
-  margin-bottom: -0.09em;
+  padding-bottom: 0.09em; /* room for descenders inside the reveal mask */
 }
 .h1-line > span {
   display: block;
@@ -235,7 +242,7 @@ h1 {
   .btn-text:hover { color: var(--accent); }
 }
 
-/* entrance (visible-by-default shapes: animation runs from hidden only via keyframes) */
+/* entrance (Review Animations: ease-out, from translateY+opacity, never scale(0)) */
 .rise {
   animation: riseIn 800ms var(--ease-out) both;
   animation-delay: var(--d, 0s);
@@ -332,17 +339,19 @@ h1 {
   .main-nav { gap: 26px; }
 }
 
-/* 1024 / 768 — stacked composition: apple above, text below */
+/* ≤1023 (tablet & phone): vertical composition — big 3D box first, then text */
 @media (max-width: 1023px) {
+  .wrap { width: min(100% - 80px, 1440px); }
   .hero-stage {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 34svh) auto;
-    gap: var(--space-lg);
+    grid-template-rows: auto auto;
     align-content: center;
+    gap: var(--space-lg);
     padding-bottom: var(--space-xl);
   }
-  .visual-zone { order: -1; min-height: 0; }
-  .hero-copy { max-width: 620px; }
+  .visual-zone { order: -1; }
+  .gl-box { height: clamp(200px, 36svh, 420px); }
+  .hero-copy { max-width: 620px; align-self: auto; }
   h1 { font-size: clamp(2.4rem, 7.2vw, 3.6rem); }
   .lead { font-size: 1.08rem; }
   .hero-cta { margin-bottom: var(--space-xl); }
@@ -373,9 +382,9 @@ h1 {
 /* 390 */
 @media (max-width: 560px) {
   :root { --header-h: 60px; }
-  .wrap { width: min(100% - 40px, 1440px); }
+  .wrap { width: min(100% - 48px, 1440px); }
   .brand-mark { height: 30px; }
-  .hero-stage { grid-template-rows: minmax(0, 30svh) auto; }
+  .gl-box { height: clamp(180px, 32svh, 340px); }
   .kicker { font-size: 14px; margin-bottom: var(--space-md); }
   h1 { font-size: clamp(2.1rem, 11.5vw, 2.8rem); margin-bottom: var(--space-lg); }
   .lead { font-size: 1.02rem; margin-bottom: var(--space-lg); }
@@ -390,7 +399,8 @@ h1 {
 /* 320 */
 @media (max-width: 360px) {
   .wrap { width: calc(100% - 32px); }
-  .hero-stage { grid-template-rows: minmax(0, 27svh) auto; gap: var(--space-md); padding-bottom: var(--space-lg); }
+  .hero-stage { gap: var(--space-md); padding-bottom: var(--space-lg); }
+  .gl-box { height: clamp(160px, 30svh, 280px); }
   h1 { font-size: 2rem; line-height: 1.04; }
   .kicker { font-size: 13px; }
   .lead { font-size: 0.98rem; }
@@ -400,4 +410,14 @@ h1 {
   .btn { width: 100%; }
   .hero-cta { flex-direction: column; align-items: stretch; }
   .btn-text { text-align: center; }
+}
+
+/* Short viewports (landscape phones, short browser windows): tighten the
+   copy block and drop the supplementary facts row so nothing clips. */
+@media (max-height: 680px) {
+  .facts { display: none; }
+  .hero-cta { margin-bottom: var(--space-lg); }
+  .kicker { margin-bottom: var(--space-md); }
+  h1 { font-size: clamp(2rem, 4.2vw, 3rem); margin-bottom: var(--space-lg); }
+  .lead { margin-bottom: var(--space-lg); }
 }

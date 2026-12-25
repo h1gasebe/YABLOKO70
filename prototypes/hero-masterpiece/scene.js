@@ -1,8 +1,11 @@
 /* hero-masterpiece · REDESIGN 3.0 — first-screen prototype scene.
-   Original procedural Granny Smith from js/apple-model.js (unmodified),
-   studio environment from the same module, soft contact shadow.
-   The apple is placed every frame on the camera ray through the centre of
-   .visual-zone, so it can never intersect the text column at any width. */
+   Architecture: the WebGL canvas lives inside the physical .gl-box container
+   in the grid flow. A ResizeObserver sizes the renderer and camera to the
+   container (never to the viewport), and the whole plant (fruit + stem + leaf)
+   is fitted inside the container frustum — the model cannot leave its box or
+   touch the text column at any width.
+   Model: original procedural Granny Smith from js/apple-model.js (unmodified),
+   studio environment from the same module, soft contact shadow. */
 
 import * as THREE from 'three';
 import {
@@ -12,9 +15,8 @@ import {
   guessInitialLevel,
 } from '../../js/apple-model.js';
 
-const host = document.getElementById('gl');
+const boxEl = document.getElementById('glBox');
 const fallbackEl = document.querySelector('.gl-fallback');
-const zoneEl = document.querySelector('.visual-zone');
 const trackEl = document.getElementById('heroTrack');
 const copyEl = document.getElementById('hero-copy');
 const cueEl = document.querySelector('.scroll-cue');
@@ -41,7 +43,7 @@ renderer.setClearColor(0x000000, 0); // transparent over the paper ground
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-host.appendChild(renderer.domElement);
+boxEl.appendChild(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   showFallback();
@@ -56,39 +58,57 @@ const keyLight = new THREE.DirectionalLight(0xfff3df, 0.85);
 keyLight.position.set(0.35, 0.55, 0.45);
 scene.add(keyLight);
 
-let appleWrap = null;
-let shadowMesh = null;
+/* Renderer + camera follow the container box, observed by ResizeObserver. */
+let boxW = 0, boxH = 0;
 let framing = null;
-let shadowDY = 0; // shadow plane offset below the wrap origin (plant centre)
+let fitDist = 0.35;
+let curDist = 0.35;
 
-function resize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+function computeFit() {
+  if (!framing || boxW < 10 || boxH < 10) return fitDist;
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const tanH = tanV * Math.max(0.2, camera.aspect);
+  // Whole plant inside the box: ≤90% of box height, ≤88% of box width.
+  const distH = framing.halfH / (0.9 * tanV);
+  const distW = framing.halfW / (0.88 * tanH);
+  // Desktop cap: the plant never exceeds ~62% of viewport height (breathing room).
+  const distCap = (framing.halfH * boxH) / (0.62 * window.innerHeight * tanV);
+  return THREE.MathUtils.clamp(Math.max(distH, distW, distCap), 0.1, 2.5);
+}
+
+function applySize() {
+  const w = boxEl.clientWidth;
+  const h = boxEl.clientHeight;
+  if (w < 10 || h < 10) return;
+  boxW = w; boxH = h;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(w, h, false);
+  renderer.setSize(w, h, false); // CSS owns display size (100% of the box)
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitDist = computeFit();
 }
-window.addEventListener('resize', resize);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
-resize();
+const resizeObs = new ResizeObserver(applySize);
+resizeObs.observe(boxEl);
+applySize();
 
 let ready = false;
+let appleWrap = null;
 (async () => {
   try {
     const built = await buildAppleModel(guessInitialLevel(), renderer, { camera });
     framing = built.framing;
 
-    // Wrap so the plant centre (framing.target) becomes the wrap origin.
+    // Wrap so the plant centre (framing.target) sits at the world origin,
+    // i.e. the exact centre of the container frustum.
     appleWrap = new THREE.Group();
     const inner = built.group;
     inner.position.copy(framing.target).multiplyScalar(-1);
     appleWrap.add(inner);
     scene.add(appleWrap);
 
-    // Soft studio contact shadow under the fruit.
+    // Soft studio contact shadow under the fruit (static: the wrap stays at origin).
     const shadowSize = framing.appleRadius * 4.6;
-    shadowMesh = new THREE.Mesh(
+    const shadowMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(shadowSize, shadowSize),
       new THREE.MeshBasicMaterial({
         map: makeContactShadowTexture(),
@@ -98,9 +118,11 @@ let ready = false;
       })
     );
     shadowMesh.rotation.x = -Math.PI / 2;
-    shadowDY = (built.bottomY - framing.target.y) - 0.0015;
+    shadowMesh.position.set(0, (built.bottomY - framing.target.y) - 0.0015, 0);
     scene.add(shadowMesh);
 
+    fitDist = computeFit();
+    curDist = fitDist; // snap first framing, then ease on resize/scroll
     ready = true;
     window.__heroSceneReady = true;
     if (window.__heroTimer) clearTimeout(window.__heroTimer);
@@ -115,14 +137,12 @@ let ready = false;
 let ptrTX = 0, ptrTY = 0, ptrX = 0, ptrY = 0;
 window.addEventListener('pointermove', (e) => {
   if (reducedMotion.matches || !finePointer.matches) return;
-  ptrTX = (e.clientX / window.innerWidth) * 2 - 1;
-  ptrTY = (e.clientY / window.innerHeight) * 2 - 1;
+  ptrTX = THREE.MathUtils.clamp((e.clientX / boxEl.clientWidth) * 2 - 1, -1, 1);
+  ptrTY = THREE.MathUtils.clamp((e.clientY / boxEl.clientHeight) * 2 - 1, -1, 1);
 }, { passive: true });
 
-const rayDir = new THREE.Vector3();
-const rayPoint = new THREE.Vector3();
+const clock = new THREE.Clock();
 let progress = 0;
-let fitDist = 0.35;
 let lastCopyP = -1;
 
 function trackProgress() {
@@ -131,28 +151,13 @@ function trackProgress() {
   return clamp01(window.scrollY / travel);
 }
 
-/* Distance at which the whole plant (fruit + stem + leaf) fits the visual
-   zone with a margin — in both axes, so nothing is cropped or overlapping. */
-function targetDistance(zone) {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const tanH = tanV * Math.max(0.2, camera.aspect);
-  const fracH = (zone.height * 0.9) / vh;
-  const fracW = (zone.width * 0.9) / vw;
-  const distH = framing.halfH / Math.max(0.05, fracH * tanV);
-  const distW = framing.halfW / Math.max(0.05, fracW * tanH);
-  return THREE.MathUtils.clamp(Math.max(distH, distW), 0.12, 1.4);
-}
-
-const clock = new THREE.Clock();
-
 function frame() {
   requestAnimationFrame(frame);
   if (!ready) return;
 
   const t = clock.getElapsedTime();
-  const rawP = trackProgress();
   const still = reducedMotion.matches;
+  const rawP = trackProgress();
 
   progress = still ? 0 : lerp(progress, rawP, 0.07);
   if (Math.abs(rawP - progress) < 0.0005) progress = rawP;
@@ -161,39 +166,25 @@ function frame() {
   ptrX = lerp(ptrX, still ? 0 : ptrTX, 0.05);
   ptrY = lerp(ptrY, still ? 0 : ptrTY, 0.05);
 
-  const zone = zoneEl.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
+  // Gentle push-in over the pin; distance eases toward the fit on any resize.
+  curDist = lerp(curDist, fitDist * (1 - 0.08 * p), 0.12);
 
-  fitDist = lerp(fitDist, targetDistance(zone), 0.12);
-  const dist = fitDist * (1 - 0.08 * p); // gentle push-in over the pin
-
-  // Camera: slow orbital drift across the pin (cinematic, reversible).
+  // Camera: slow orbital drift across the pin (cinematic, fully reversible).
   const az = framing.azimuth + p * 0.45 + ptrX * 0.05;
   const pol = THREE.MathUtils.clamp(framing.polar - p * 0.09 - ptrY * 0.03, 0.85, 1.5);
   camera.position.set(
-    dist * Math.sin(pol) * Math.sin(az),
-    dist * Math.cos(pol),
-    dist * Math.sin(pol) * Math.cos(az)
+    curDist * Math.sin(pol) * Math.sin(az),
+    curDist * Math.cos(pol),
+    curDist * Math.sin(pol) * Math.cos(az)
   );
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld(true);
+  camera.lookAt(0, 0, 0); // plant centre = container centre, always
 
-  // Apple centre: ray through the visual-zone centre → overlap impossible.
-  const zx = zone.width > 0 ? (zone.left + zone.width / 2) / vw : 0.5;
-  const zy = zone.height > 0 ? (zone.top + zone.height / 2) / vh : 0.5;
-  rayPoint.set(zx * 2 - 1, 1 - zy * 2, 0.5).unproject(camera);
-  rayDir.copy(rayPoint).sub(camera.position).normalize();
-  appleWrap.position.copy(camera.position).addScaledVector(rayDir, dist);
-
-  // Restrained life: barely-there sway + a slow turn tied to scroll.
   if (!still) {
     appleWrap.rotation.z = Math.sin(t * 0.45) * 0.008;
     appleWrap.rotation.y = -p * 0.3 + ptrX * 0.05;
   } else {
     appleWrap.rotation.set(0, 0, 0);
   }
-
-  shadowMesh.position.set(appleWrap.position.x, appleWrap.position.y + shadowDY, appleWrap.position.z);
 
   // Text gently recedes as the camera pushes in; cue fades immediately.
   if (copyEl && Math.abs(p - lastCopyP) > 0.0005) {
@@ -205,7 +196,7 @@ function frame() {
   if (cueEl) cueEl.style.opacity = String(still ? 1 : 1 - clamp01(p / 0.05));
 
   // Pause GPU work once the hero is fully out of view.
-  if (window.scrollY > trackEl.offsetHeight + vh * 0.5) return;
+  if (window.scrollY > trackEl.offsetHeight + window.innerHeight * 0.5) return;
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
