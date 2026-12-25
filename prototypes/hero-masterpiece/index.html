@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Яблоко — Рекламное агентство полного цикла</title>
+<meta name="description" content="Рекламное агентство полного цикла ООО «ГК Яблоко». Наша цена — это цена производителя, собственника ресурса: экраны МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и ТВ.">
+<meta property="og:image" content="https://yabloko70.ru/assets/templates/apple/img/logo.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Onest:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#hero-copy">Перейти к содержимому</a>
+
+<div id="gl" aria-hidden="true"></div>
+<div class="gl-fallback" hidden>
+  <p>Трёхмерная сцена недоступна в этом браузере. Рекламное агентство полного цикла «Яблоко»: 8 (3822) 60-77-88.</p>
+</div>
+
+<div class="hero-track" id="heroTrack">
+  <div class="hero-sticky" id="heroSticky">
+
+    <header class="site-header">
+      <div class="wrap header-in">
+        <a class="brand" href="#top" aria-label="Рекламное агентство «Яблоко» — наверх">
+          <!-- Оригинальный фирменный файл с официального сайта (см. docs/PHASE02_BRAND_AUDIT.md) -->
+          <img class="brand-mark" src="https://yabloko70.ru/assets/templates/apple/img/logo.svg" alt="" width="168" height="44">
+        </a>
+        <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
+          <a href="https://yabloko70.ru/uslugi/reklama-na-ekranah-v-mfc-moi-dokumenty.html" target="_blank" rel="noopener">Экраны МФЦ</a>
+          <a href="https://yabloko70.ru/uslugi/kompleksnaya-reklamnaya-kampaniya.html" target="_blank" rel="noopener">Кампании</a>
+          <a href="https://yabloko70.ru/portfolio.html" target="_blank" rel="noopener">Портфолио</a>
+          <a href="https://yabloko70.ru/kontakty.html" target="_blank" rel="noopener">Контакты</a>
+        </nav>
+        <a class="header-phone" href="tel:+73822607788">8 (3822) 60-77-88</a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainNav">
+          <span></span><span></span><span></span><span class="sr-only">Меню</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="hero-stage wrap">
+      <div class="hero-copy" id="hero-copy">
+        <p class="kicker rise" style="--d:.08s">Рекламное агентство полного цикла · ООО «ГК Яблоко»</p>
+        <h1>
+          <span class="h1-line"><span style="--d:.16s">Наша цена —</span></span>
+          <span class="h1-line"><span style="--d:.26s">это цена</span></span>
+          <span class="h1-line"><span style="--d:.32s">производителя<span class="h1-dot">.</span></span></span>
+        </h1>
+        <p class="lead rise" style="--d:.5s">Экраны в филиалах МФЦ «Мои Документы», наружная реклама, транспорт, пресса, радио и телевидение. Без агентской наценки посредника.</p>
+        <div class="hero-cta rise" style="--d:.62s">
+          <a class="btn btn-solid" href="tel:+73822607788">Заказать рекламу</a>
+          <a class="btn-text" href="https://api.whatsapp.com/send?phone=79039555570" target="_blank" rel="noopener">Написать в WhatsApp</a>
+        </div>
+        <dl class="facts rise" style="--d:.74s">
+          <div><dt><span class="num">22</span></dt><dd>экрана в филиалах МФЦ</dd></div>
+          <div><dt><span class="num">16</span></dt><dd>филиалов: Томск, Северск, область</dd></div>
+          <div><dt><span class="num">1–2 часа</span></dt><dd>на замену ролика в прокате</dd></div>
+        </dl>
+      </div>
+      <div class="visual-zone" aria-hidden="true"></div>
+    </div>
+
+    <p class="scroll-cue" aria-hidden="true"><span class="scroll-cue-line"></span>Прокрутите ниже</p>
+  </div>
+</div>
+
+<footer class="end-strip">
+  <div class="wrap end-in">
+    <p>ООО «ГК Яблоко» · ИНН 7024041390 · ОГРН 1167031062274</p>
+    <p>г. Северск, ул. Славского, 18, кв. 5</p>
+  </div>
+</footer>
+
+<script type="module" src="scene.js"></script>
+<script>
+  // Graceful degradation: if the 3D module cannot load (slow network / blocked CDN),
+  // show the static fallback notice instead of an empty canvas. Content stays visible.
+  window.__heroTimer = setTimeout(function () {
+    if (!window.__heroSceneReady) {
+      var fb = document.querySelector('.gl-fallback');
+      if (fb) fb.hidden = false;
+    }
+  }, 9000);
+  var btn = document.querySelector('.menu-btn'), nav = document.getElementById('mainNav');
+  if (btn && nav) btn.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', String(open));
+  });
+</script>
+</body>
+</html>
